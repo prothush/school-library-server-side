@@ -46,6 +46,19 @@ async function run() {
 
     })
 
+    app.put("/books/:id", async(req, res)=>{
+      const id= req.params.id
+      const filter= {_id: new ObjectId(id)}
+      const options= {upsert: true}
+      const updatedBookData= req.body
+      const updateDoc= {
+        $set: updatedBookData
+      }
+      const result= await booksCollection.updateOne(filter, updateDoc, options)
+      res.send(result)
+
+    })
+
 
 
 
