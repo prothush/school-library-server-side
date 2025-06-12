@@ -33,9 +33,15 @@ async function run() {
 
     app.get("/books/:id", async(req, res)=>{
       const id= req.params.id
-      console.log(id)
       const query= {_id: new ObjectId(id)}
       const result= await booksCollection.findOne(query)
+      res.send(result)
+    })
+
+    app.get("/books/category/:category", async(req, res)=>{
+      const category= req.params.category
+      const query= {category: category}
+      const result= await booksCollection.find(query).toArray()
       res.send(result)
     })
 
