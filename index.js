@@ -51,6 +51,20 @@ async function run() {
       res.send(result)
     })
 
+    
+
+    app.post("/borrow", async (req, res) => {
+      const borrow = req.body
+      const bookId= borrow.bookId
+      const updateQty= await booksCollection.findOneAndUpdate(
+        { _id: new ObjectId(bookId)},
+        {$inc: {quantity: -1}},
+        {returnDocument: "after"}
+      )
+      const result = await borrowsCollection.insertOne(borrow)
+      res.send(result)
+    })
+
     app.post("/books", async (req, res) => {
       const newBook = req.body
       const result = await booksCollection.insertOne(newBook)
