@@ -1,8 +1,8 @@
-const express= require("express")
-const app= express()
+const express = require("express")
+const app = express()
 require("dotenv").config()
-const cors= require("cors")
-const port= 3000;
+const cors = require("cors")
+const port = 3000;
 
 app.use(cors())
 app.use(express.json())
@@ -24,43 +24,49 @@ async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
-    const booksCollection= client.db("School-library").collection("Books")
+    const booksCollection = client.db("School-library").collection("Books")
+    const borrowsCollection = client.db("School-library").collection("Borrow")
 
-    app.get("/books", async(req, res)=>{
-      const result= await booksCollection.find().toArray()
+    app.get("/books", async (req, res) => {
+      const category= req.query.category
+      const query= {}
+      if(category){
+        query.category= category
+      }
+      const result = await booksCollection.find(query).toArray()
       res.send(result)
     })
 
-    app.get("/books/:id", async(req, res)=>{
-      const id= req.params.id
-      const query= {_id: new ObjectId(id)}
-      const result= await booksCollection.findOne(query)
+    app.get("/books/:id", async (req, res) => {
+      const id = req.params.id
+      const query = { _id: new ObjectId(id) }
+      const result = await booksCollection.findOne(query)
       res.send(result)
     })
 
-    app.get("/books/category/:category", async(req, res)=>{
-      const category= req.params.category
-      const query= {category: category}
-      const result= await booksCollection.find(query).toArray()
+
+    app.get("/borrow", async (req, res) => {
+      const { email, bookId } = req.query
+      const result = await borrowsCollection.findOne({ email, bookId })
       res.send(result)
     })
 
-    app.post("/books", async(req, res)=>{
-        const newBook= req.body
-        const result= await booksCollection.insertOne(newBook)
-        res.send(result)
+    app.post("/books", async (req, res) => {
+      const newBook = req.body
+      const result = await booksCollection.insertOne(newBook)
+      res.send(result)
 
     })
 
-    app.put("/books/:id", async(req, res)=>{
-      const id= req.params.id
-      const filter= {_id: new ObjectId(id)}
-      const options= {upsert: true}
-      const updatedBookData= req.body
-      const updateDoc= {
+    app.put("/books/:id", async (req, res) => {
+      const id = req.params.id
+      const filter = { _id: new ObjectId(id) }
+      const options = { upsert: true }
+      const updatedBookData = req.body
+      const updateDoc = {
         $set: updatedBookData
       }
-      const result= await booksCollection.updateOne(filter, updateDoc, options)
+      const result = await booksCollection.updateOne(filter, updateDoc, options)
       res.send(result)
 
     })
@@ -79,10 +85,10 @@ async function run() {
 run().catch(console.dir);
 
 
-app.get("/", (req, res)=>{
-    res.send("School server is runnig")
+app.get("/", (req, res) => {
+  res.send("School server is runnig")
 })
 
-app.listen(port, ()=>{
-    console.log(`School server is running on ${port}`)
+app.listen(port, () => {
+  console.log(`School server is running on ${port}`)
 })
