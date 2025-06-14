@@ -71,9 +71,15 @@ async function run() {
     })
     app.delete("/borrow/:id", async(req, res)=>{
       const id= req.params.id
+      const {bookId}= req.body
       const query={
         _id: new ObjectId(id)
       }
+      const updateQty = await booksCollection.findOneAndUpdate(
+        { _id: new ObjectId(bookId) },
+        { $inc: { quantity: +1 } },
+        { returnDocument: "after" }
+      )
       const result= await borrowsCollection.deleteOne(query)
       res.send(result)
     })
