@@ -28,10 +28,10 @@ async function run() {
     const borrowsCollection = client.db("School-library").collection("Borrow")
 
     app.get("/books", async (req, res) => {
-      const category= req.query.category
-      const query= {}
-      if(category){
-        query.category= category
+      const category = req.query.category
+      const query = {}
+      if (category) {
+        query.category = category
       }
       const result = await booksCollection.find(query).toArray()
       res.send(result)
@@ -44,22 +44,49 @@ async function run() {
       res.send(result)
     })
 
-
     app.get("/borrow", async (req, res) => {
       const { email, bookId } = req.query
-      const result = await borrowsCollection.findOne({ email, bookId })
+      const query = {}
+
+      if (email) {
+        query.email = email;
+      }
+      if(bookId) {
+        query.bookId = bookId;
+      }
+
+      const result = await borrowsCollection.find(query).toArray()
+
+      for (const borrow of result) {
+        const bookId = borrow.bookId
+        const boookQuery = { _id: new ObjectId(bookId) }
+        const book = await booksCollection.findOne(boookQuery)
+        borrow.title = book.title
+        borrow.category = book.category
+        borrow.image = book.image
+        borrow.author= book.author
+      }
+
+      res.send(result)
+    })
+    app.delete("/borrow/:id", async(req, res)=>{
+      const id= req.params.id
+      const query={
+        _id: new ObjectId(id)
+      }
+      const result= await borrowsCollection.deleteOne(query)
       res.send(result)
     })
 
-    
+
 
     app.post("/borrow", async (req, res) => {
       const borrow = req.body
-      const bookId= borrow.bookId
-      const updateQty= await booksCollection.findOneAndUpdate(
-        { _id: new ObjectId(bookId)},
-        {$inc: {quantity: -1}},
-        {returnDocument: "after"}
+      const bookId = borrow.bookId
+      const updateQty = await booksCollection.findOneAndUpdate(
+        { _id: new ObjectId(bookId) },
+        { $inc: { quantity: -1 } },
+        { returnDocument: "after" }
       )
       const result = await borrowsCollection.insertOne(borrow)
       res.send(result)
