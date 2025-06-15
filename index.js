@@ -1,11 +1,38 @@
 const express = require("express")
 const app = express()
+const admin = require("firebase-admin");
+const serviceAccount = require("./firebase-service-key.json");
 require("dotenv").config()
 const cors = require("cors")
 const port = 3000;
 
 app.use(cors())
 app.use(express.json())
+
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+const verifyFirebaseToken = async (req, res, next) => {
+  const authHeader = req.headers?.authorization
+
+  if (!authHeader || !authHeader.startsWith("Bearer")) {
+    return res.status(401).send({ message: "Unauthorized Access" })
+  }
+  const token = authHeader.split(" ")[1]
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token)
+    req.decoded= decoded
+    console.log("Decoded token", decoded)
+    next()
+  } catch (error) {
+    return res.status(401).send({ message: "Unauthorized Access" })
+
+  }
+
+}
 
 
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
@@ -44,14 +71,20 @@ async function run() {
       res.send(result)
     })
 
-    app.get("/borrow", async (req, res) => {
+    app.get("/borrow", verifyFirebaseToken, async (req, res) => {
       const { email, bookId } = req.query
+
+      if(email !== req.decoded.email){
+        return res.status(403).message({message: "Forbidden Access"})
+      }
+
+      console.log("Req header", req.headers)
       const query = {}
 
       if (email) {
         query.email = email;
       }
-      if(bookId) {
+      if (bookId) {
         query.bookId = bookId;
       }
 
@@ -64,15 +97,15 @@ async function run() {
         borrow.title = book.title
         borrow.category = book.category
         borrow.image = book.image
-        borrow.author= book.author
+        borrow.author = book.author
       }
 
       res.send(result)
     })
-    app.delete("/borrow/:id", async(req, res)=>{
-      const id= req.params.id
-      const {bookId}= req.body
-      const query={
+    app.delete("/borrow/:id", async (req, res) => {
+      const id = req.params.id
+      const { bookId } = req.body
+      const query = {
         _id: new ObjectId(id)
       }
       const updateQty = await booksCollection.findOneAndUpdate(
@@ -80,7 +113,7 @@ async function run() {
         { $inc: { quantity: +1 } },
         { returnDocument: "after" }
       )
-      const result= await borrowsCollection.deleteOne(query)
+      const result = await borrowsCollection.deleteOne(query)
       res.send(result)
     })
 
