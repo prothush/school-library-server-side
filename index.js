@@ -1,8 +1,10 @@
 const express = require("express")
 const app = express()
-const admin = require("firebase-admin");
-const serviceAccount = require("./firebase-service-key.json");
 require("dotenv").config()
+const admin = require("firebase-admin");
+
+
+const serviceAccount = require("./firebase-service-key.json")
 const cors = require("cors")
 const port = 3000;
 
@@ -49,8 +51,7 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    
     const booksCollection = client.db("School-library").collection("Books")
     const borrowsCollection = client.db("School-library").collection("Borrow")
 
@@ -152,11 +153,12 @@ async function run() {
     })
 
 
-
+    // Connect the client to the server	(optional starting in v4.7)
+    await client.connect();
 
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    // await client.db("admin").command({ ping: 1 });
+    // console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
