@@ -26,8 +26,8 @@ const verifyFirebaseToken = async (req, res, next) => {
 
   try {
     const decoded = await admin.auth().verifyIdToken(token)
-    req.decoded= decoded
-    console.log("Decoded token", decoded)
+    req.decoded = decoded
+ 
     next()
   } catch (error) {
     return res.status(401).send({ message: "Unauthorized Access" })
@@ -51,13 +51,19 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    
+
     const booksCollection = client.db("School-library").collection("Books")
     const borrowsCollection = client.db("School-library").collection("Borrow")
 
-    app.get("/books", async (req, res) => {
+
+    app.get("/books", verifyFirebaseToken, async (req, res) => {
+
+      if (!req.decoded.email) {
+        return res.status(403).send({ message: "Forbidden Access" })
+      }
       const category = req.query.category
       const query = {}
+
       if (category) {
         query.category = category
       }
@@ -65,21 +71,38 @@ async function run() {
       res.send(result)
     })
 
-    app.get("/books/:id", async (req, res) => {
+    app.get("/books/category/:category", async (req, res) => {
+
+      const category = req.params.category
+      const query = {
+        category: category
+      }
+      const result = await booksCollection.find(query).toArray()
+      res.send(result)
+
+    })
+
+    app.get("/books/id/:id", verifyFirebaseToken, async (req, res) => {
+
+      if (!req.decoded.email) {
+        return res.status(403).send({ message: "Forbidden Access" })
+      }
+
       const id = req.params.id
       const query = { _id: new ObjectId(id) }
       const result = await booksCollection.findOne(query)
       res.send(result)
+
     })
 
     app.get("/borrow", verifyFirebaseToken, async (req, res) => {
+
       const { email, bookId } = req.query
 
-      if(email !== req.decoded.email){
-        return res.status(403).message({message: "Forbidden Access"})
+      if (email !== req.decoded.email) {
+        return res.status(403).send({ message: "Forbidden Access" })
       }
 
-      console.log("Req header", req.headers)
       const query = {}
 
       if (email) {
@@ -103,9 +126,13 @@ async function run() {
 
       res.send(result)
     })
-    app.delete("/borrow/:id", async (req, res) => {
+    app.delete("/borrow/:id", verifyFirebaseToken, async (req, res) => {
       const id = req.params.id
-      const { bookId } = req.body
+      const { bookId, email } = req.body
+
+      if (email !== req.decoded.email) {
+        return res.status(403).send({ message: "Forbidden Access" })
+      }
       const query = {
         _id: new ObjectId(id)
       }
@@ -120,7 +147,10 @@ async function run() {
 
 
 
-    app.post("/borrow", async (req, res) => {
+    app.post("/borrow", verifyFirebaseToken, async (req, res) => {
+      if (!req.decoded.email) {
+        return res.status(403).send({ message: "Forbidden Access" })
+      }
       const borrow = req.body
       const bookId = borrow.bookId
       const updateQty = await booksCollection.findOneAndUpdate(
@@ -132,15 +162,21 @@ async function run() {
       res.send(result)
     })
 
-    app.post("/books", async (req, res) => {
+    app.post("/books", verifyFirebaseToken, async (req, res) => {
+      if (!req.decoded.email) {
+        return res.status(403).send({ message: "Forbidden Access" })
+      }
       const newBook = req.body
       const result = await booksCollection.insertOne(newBook)
       res.send(result)
 
     })
 
-    app.put("/books/:id", async (req, res) => {
+    app.put("/books/:id", verifyFirebaseToken, async (req, res) => {
       const id = req.params.id
+      if (!req.decoded.email) {
+        return res.status(403).send({ message: "Forbidden Access" })
+      }
       const filter = { _id: new ObjectId(id) }
       const options = { upsert: true }
       const updatedBookData = req.body
