@@ -8,7 +8,9 @@ const serviceAccount = require("./firebase-service-key.json")
 const cors = require("cors")
 const port = 3000;
 
-app.use(cors())
+app.use(cors({
+  origin:["http://localhost:5173", "https://schoollibrary.netlify.app"]
+}))
 app.use(express.json())
 
 
@@ -163,12 +165,16 @@ async function run() {
     })
 
     app.post("/books", verifyFirebaseToken, async (req, res) => {
-      if (!req.decoded.email) {
+      try {
+        if (!req.decoded.email) {
         return res.status(403).send({ message: "Forbidden Access" })
       }
       const newBook = req.body
       const result = await booksCollection.insertOne(newBook)
       res.send(result)
+      } catch (error) {
+        console.log(error);
+      }
 
     })
 
